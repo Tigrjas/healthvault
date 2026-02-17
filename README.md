@@ -1,6 +1,32 @@
-# Health Vault
-Personal Medical Records Application
+# HealthVault
 
-This is a React application designed to securely store and manage the medical records of yourself and your family members. The app allows users to view, add, and update personal health information such as medical history, prescriptions, allergies, and doctor visits.
+A self-hosted personal health records application for tracking appointments, conditions, medications, and more. Built for personal and family use.
 
-This project is intended for personal use, to keep track of health data and provide an easy-to-use interface for accessing and maintaining medical records.
+## Requirements
+
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) — no other installs needed.
+
+## Running the App
+
+```bash
+# First time
+docker compose up --build
+
+# After that
+docker compose up
+```
+
+Open `http://localhost:8000` in your browser. To stop, press `Ctrl+C` or run `docker compose down`.
+
+## Development
+
+Files are mounted directly into the container, so changes are reflected without restarting:
+
+- **Frontend** (HTML/CSS/JS) — refresh the browser
+- **Backend** (Python) — auto-reloads via uvicorn
+- **New packages** — requires a rebuild: `docker compose up --build`
+
+
+## Data
+
+The database is a single file at `backend/healthvault.db`, created automatically on first run and stored on your machine. To back it up, copy it anywhere safe. To reset, delete it and restart.
