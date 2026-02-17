@@ -1,0 +1,11 @@
+services:
+  backend:
+    build: ./backend         # build using the Dockerfile in ./backend
+    ports:
+      - "8000:8000"          # expose port 8000 to your browser
+    volumes:
+      # Mount your local folders into the container so:
+      # 1. Code changes reflect immediately (no rebuild needed)
+      # 2. The database file is saved on YOUR machine, not lost when container stops
+      - ./backend:/app
+      - ./frontend:/app/../frontend

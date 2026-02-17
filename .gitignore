@@ -1,0 +1,19 @@
+# Database file — contains your personal health data, never commit this
+*.db
+*.sqlite
+
+# Python virtual environment — large folder, recreated with pip install
+venv/
+.venv/
+__pycache__/
+*.pyc
+
+# Environment variables — may contain passwords/secrets in future steps
+.env
+
+# macOS junk
+.DS_Store
+
+# Editor folders
+.vscode/
+.idea/
