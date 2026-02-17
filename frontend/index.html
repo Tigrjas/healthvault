@@ -8,7 +8,6 @@
 </head>
 <body>
 
-  <!-- Modal overlay (hidden by default) -->
   <div id="modal-overlay" class="modal-overlay">
     <div class="modal">
       <div id="modal-body"></div>
@@ -17,17 +16,18 @@
 
   <div class="container">
 
-    <!-- Header -->
     <div class="header">
-      <h1>HealthVault</h1>
-      <p>Personal health records</p>
+      <div>
+        <h1>HealthVault</h1>
+        <p>Personal health records</p>
+      </div>
+      <button class="btn-edit" onclick="logout()">Sign out</button>
     </div>
 
-    <!-- Profile -->
     <div class="profile-card">
-      <div id="avatar" class="avatar">J</div>
+      <div id="avatar" class="avatar">?</div>
       <div style="flex:1">
-        <div id="profile-name" class="profile-name">Jane Smith</div>
+        <div id="profile-name" class="profile-name">—</div>
         <div class="profile-meta">
           <div class="meta-item">
             <label>Age</label>
@@ -50,7 +50,6 @@
       <button class="btn-edit" onclick="openEditProfile()">Edit</button>
     </div>
 
-    <!-- Stats -->
     <div class="stats">
       <div class="stat-card">
         <div class="label">Active Conditions</div>
@@ -66,7 +65,6 @@
       </div>
     </div>
 
-    <!-- Appointments -->
     <div class="section">
       <div class="section-header">
         <div class="section-title">Appointments</div>
@@ -75,7 +73,6 @@
       <div id="appointments-list"></div>
     </div>
 
-    <!-- Conditions -->
     <div class="section">
       <div class="section-header">
         <div class="section-title">Conditions</div>
@@ -84,7 +81,6 @@
       <div id="conditions-list"></div>
     </div>
 
-    <!-- Medications -->
     <div class="section">
       <div class="section-header">
         <div class="section-title">Medications</div>
@@ -95,7 +91,17 @@
 
   </div>
 
-  <!-- Load data first, then the script that uses it -->
+  <script>
+    // Guard — redirect to login if no token found
+    if (!localStorage.getItem("hv_token")) {
+      window.location.href = "/login.html";
+    }
+
+    function logout() {
+      localStorage.removeItem("hv_token");
+      window.location.href = "/login.html";
+    }
+  </script>
   <script src="data.js"></script>
   <script src="script.js"></script>
 </body>

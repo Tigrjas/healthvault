@@ -1,15 +1,13 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 from database import get_db, init_db
 from models import Profile, AppointmentIn, ConditionIn, MedicationIn
+from auth import get_current_user
+from routers import auth as auth_router
 
 app = FastAPI()
 
-# ── CORS ─────────────────────────────────────────────────
-# This allows the browser to make requests to this server.
-# During development the frontend might be on a different port,
-# so we allow all origins here.
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -17,29 +15,33 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(auth_router.router)
 
-# ── STARTUP ───────────────────────────────────────────────
+
 @app.on_event("startup")
 def startup():
-    """Runs once when the server starts. Creates tables if needed."""
     init_db()
 
 
 # ─────────────────────────────────────────────────────────
 #  PROFILE
-#  There is always exactly one profile row (id = 1).
+#  user_id comes from the token — users can only
+#  ever see and edit their own profile.
 # ─────────────────────────────────────────────────────────
 
 @app.get("/api/profile")
-def get_profile():
+def get_profile(user_id: int = Depends(get_current_user)):
     conn = get_db()
-    row = conn.execute("SELECT * FROM profile WHERE id = 1").fetchone()
+    row = conn.execute(
+        "SELECT * FROM profile WHERE user_id = ?", (user_id,)
+    ).fetchone()
     conn.close()
 
     if not row:
-        raise HTTPException(status_code=404, detail="Profile not found")
+        # Return empty profile if none exists yet for this user
+        return {"name": None, "dob": None, "bloodType": None,
+                "insurance": None, "ecName": None, "ecPhone": None}
 
-    # Convert the row into a plain dictionary to return as JSON
     return {
         "name":      row["name"],
         "dob":       row["dob"],
@@ -51,26 +53,28 @@ def get_profile():
 
 
 @app.put("/api/profile")
-def update_profile(profile: Profile):
+def update_profile(profile: Profile, user_id: int = Depends(get_current_user)):
     conn = get_db()
-    conn.execute(
-        """UPDATE profile SET
-            name       = ?,
-            dob        = ?,
-            blood_type = ?,
-            insurance  = ?,
-            ec_name    = ?,
-            ec_phone   = ?
-        WHERE id = 1""",
-        (
-            profile.name,
-            profile.dob,
-            profile.bloodType,
-            profile.insurance,
-            profile.ecName,
-            profile.ecPhone,
-        ),
-    )
+
+    existing = conn.execute(
+        "SELECT id FROM profile WHERE user_id = ?", (user_id,)
+    ).fetchone()
+
+    if existing:
+        conn.execute(
+            """UPDATE profile SET name=?, dob=?, blood_type=?,
+               insurance=?, ec_name=?, ec_phone=? WHERE user_id=?""",
+            (profile.name, profile.dob, profile.bloodType,
+             profile.insurance, profile.ecName, profile.ecPhone, user_id),
+        )
+    else:
+        conn.execute(
+            """INSERT INTO profile (user_id, name, dob, blood_type, insurance, ec_name, ec_phone)
+               VALUES (?,?,?,?,?,?,?)""",
+            (user_id, profile.name, profile.dob, profile.bloodType,
+             profile.insurance, profile.ecName, profile.ecPhone),
+        )
+
     conn.commit()
     conn.close()
     return {"message": "Profile updated"}
@@ -81,19 +85,21 @@ def update_profile(profile: Profile):
 # ─────────────────────────────────────────────────────────
 
 @app.get("/api/appointments")
-def get_appointments():
+def get_appointments(user_id: int = Depends(get_current_user)):
     conn = get_db()
-    rows = conn.execute("SELECT * FROM appointments ORDER BY date ASC").fetchall()
+    rows = conn.execute(
+        "SELECT * FROM appointments WHERE user_id=? ORDER BY date ASC", (user_id,)
+    ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
 
 @app.post("/api/appointments", status_code=201)
-def add_appointment(appt: AppointmentIn):
+def add_appointment(appt: AppointmentIn, user_id: int = Depends(get_current_user)):
     conn = get_db()
     cursor = conn.execute(
-        "INSERT INTO appointments (title, doctor, specialty, date, time) VALUES (?,?,?,?,?)",
-        (appt.title, appt.doctor, appt.specialty, appt.date, appt.time),
+        "INSERT INTO appointments (user_id, title, doctor, specialty, date, time) VALUES (?,?,?,?,?,?)",
+        (user_id, appt.title, appt.doctor, appt.specialty, appt.date, appt.time),
     )
     conn.commit()
     new_id = cursor.lastrowid
@@ -102,9 +108,11 @@ def add_appointment(appt: AppointmentIn):
 
 
 @app.delete("/api/appointments/{item_id}")
-def delete_appointment(item_id: int):
+def delete_appointment(item_id: int, user_id: int = Depends(get_current_user)):
     conn = get_db()
-    conn.execute("DELETE FROM appointments WHERE id = ?", (item_id,))
+    conn.execute(
+        "DELETE FROM appointments WHERE id=? AND user_id=?", (item_id, user_id)
+    )
     conn.commit()
     conn.close()
     return {"message": "Deleted"}
@@ -115,19 +123,21 @@ def delete_appointment(item_id: int):
 # ─────────────────────────────────────────────────────────
 
 @app.get("/api/conditions")
-def get_conditions():
+def get_conditions(user_id: int = Depends(get_current_user)):
     conn = get_db()
-    rows = conn.execute("SELECT * FROM conditions").fetchall()
+    rows = conn.execute(
+        "SELECT * FROM conditions WHERE user_id=?", (user_id,)
+    ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
 
 @app.post("/api/conditions", status_code=201)
-def add_condition(condition: ConditionIn):
+def add_condition(condition: ConditionIn, user_id: int = Depends(get_current_user)):
     conn = get_db()
     cursor = conn.execute(
-        "INSERT INTO conditions (name, diagnosed, status) VALUES (?,?,?)",
-        (condition.name, condition.diagnosed, condition.status),
+        "INSERT INTO conditions (user_id, name, diagnosed, status) VALUES (?,?,?,?)",
+        (user_id, condition.name, condition.diagnosed, condition.status),
     )
     conn.commit()
     new_id = cursor.lastrowid
@@ -136,9 +146,11 @@ def add_condition(condition: ConditionIn):
 
 
 @app.delete("/api/conditions/{item_id}")
-def delete_condition(item_id: int):
+def delete_condition(item_id: int, user_id: int = Depends(get_current_user)):
     conn = get_db()
-    conn.execute("DELETE FROM conditions WHERE id = ?", (item_id,))
+    conn.execute(
+        "DELETE FROM conditions WHERE id=? AND user_id=?", (item_id, user_id)
+    )
     conn.commit()
     conn.close()
     return {"message": "Deleted"}
@@ -149,19 +161,21 @@ def delete_condition(item_id: int):
 # ─────────────────────────────────────────────────────────
 
 @app.get("/api/medications")
-def get_medications():
+def get_medications(user_id: int = Depends(get_current_user)):
     conn = get_db()
-    rows = conn.execute("SELECT * FROM medications").fetchall()
+    rows = conn.execute(
+        "SELECT * FROM medications WHERE user_id=?", (user_id,)
+    ).fetchall()
     conn.close()
     return [dict(row) for row in rows]
 
 
 @app.post("/api/medications", status_code=201)
-def add_medication(med: MedicationIn):
+def add_medication(med: MedicationIn, user_id: int = Depends(get_current_user)):
     conn = get_db()
     cursor = conn.execute(
-        "INSERT INTO medications (name, detail, status) VALUES (?,?,?)",
-        (med.name, med.detail, med.status),
+        "INSERT INTO medications (user_id, name, detail, status) VALUES (?,?,?,?)",
+        (user_id, med.name, med.detail, med.status),
     )
     conn.commit()
     new_id = cursor.lastrowid
@@ -170,18 +184,14 @@ def add_medication(med: MedicationIn):
 
 
 @app.delete("/api/medications/{item_id}")
-def delete_medication(item_id: int):
+def delete_medication(item_id: int, user_id: int = Depends(get_current_user)):
     conn = get_db()
-    conn.execute("DELETE FROM medications WHERE id = ?", (item_id,))
+    conn.execute(
+        "DELETE FROM medications WHERE id=? AND user_id=?", (item_id, user_id)
+    )
     conn.commit()
     conn.close()
     return {"message": "Deleted"}
 
 
-# ─────────────────────────────────────────────────────────
-#  SERVE FRONTEND
-#  This tells the server to also serve all the HTML/CSS/JS
-#  files from the frontend folder, so you only need to run
-#  one thing (this server) instead of two separate things.
-# ─────────────────────────────────────────────────────────
 app.mount("/", StaticFiles(directory="../frontend", html=True), name="frontend")

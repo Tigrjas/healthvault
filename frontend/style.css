@@ -194,3 +194,70 @@ body {
   color: #fff; font-size: 13px; font-weight: 500; cursor: pointer;
 }
 .btn-save:hover { background: #2563eb; }
+
+/* ── Auth page ── */
+.auth-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.auth-card {
+  background: #1a1d24;
+  border: 1px solid #2a2f3a;
+  border-radius: 10px;
+  padding: 32px;
+  width: 100%;
+  max-width: 380px;
+}
+.auth-tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 20px;
+  background: #0f1117;
+  padding: 4px;
+  border-radius: 7px;
+}
+.auth-tab {
+  flex: 1;
+  padding: 7px;
+  background: none;
+  border: none;
+  border-radius: 5px;
+  color: #6b7280;
+  font-size: 13px;
+  cursor: pointer;
+}
+.auth-tab.active {
+  background: #1a1d24;
+  color: #e2e6ed;
+}
+.auth-error {
+  font-size: 13px;
+  color: #ef4444;
+  background: rgba(239,68,68,0.08);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 14px;
+}
+.btn-primary {
+  width: 100%;
+  padding: 10px;
+  background: #1d4ed8;
+  border: none;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  margin-top: 4px;
+}
+.btn-primary:hover { background: #2563eb; }
+
+/* ── Header with sign out ── */
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 32px;
+}

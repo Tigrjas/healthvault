@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HealthVault — Login</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-card">
+
+      <div class="header" style="margin-bottom: 24px;">
+        <h1>HealthVault</h1>
+        <p>Personal health records</p>
+      </div>
+
+      <!-- Tab buttons -->
+      <div class="auth-tabs">
+        <button class="auth-tab active" id="tab-login" onclick="showTab('login')">Sign in</button>
+        <button class="auth-tab" id="tab-register" onclick="showTab('register')">Register</button>
+      </div>
+
+      <!-- Error message -->
+      <div id="auth-error" class="auth-error" style="display:none;"></div>
+
+      <!-- Login form -->
+      <div id="form-login">
+        <div class="form-field">
+          <label>Username</label>
+          <input id="login-username" type="text" placeholder="your username" />
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input id="login-password" type="password" placeholder="••••••••" />
+        </div>
+        <button class="btn-primary" onclick="handleLogin()">Sign in</button>
+      </div>
+
+      <!-- Register form -->
+      <div id="form-register" style="display:none;">
+        <div class="form-field">
+          <label>Username</label>
+          <input id="reg-username" type="text" placeholder="choose a username" />
+        </div>
+        <div class="form-field">
+          <label>Password</label>
+          <input id="reg-password" type="password" placeholder="choose a password" />
+        </div>
+        <button class="btn-primary" onclick="handleRegister()">Create account</button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // If already logged in, go straight to the dashboard
+    if (localStorage.getItem("hv_token")) {
+      window.location.href = "/";
+    }
+
+    function showTab(tab) {
+      document.getElementById("form-login").style.display    = tab === "login"    ? "block" : "none";
+      document.getElementById("form-register").style.display = tab === "register" ? "block" : "none";
+      document.getElementById("tab-login").classList.toggle("active", tab === "login");
+      document.getElementById("tab-register").classList.toggle("active", tab === "register");
+      hideError();
+    }
+
+    function showError(msg) {
+      const el = document.getElementById("auth-error");
+      el.textContent = msg;
+      el.style.display = "block";
+    }
+
+    function hideError() {
+      document.getElementById("auth-error").style.display = "none";
+    }
+
+    async function handleLogin() {
+      const username = document.getElementById("login-username").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!username || !password) { showError("Please fill in all fields."); return; }
+
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) { showError(data.detail || "Login failed."); return; }
+
+        localStorage.setItem("hv_token", data.access_token);
+        window.location.href = "/";
+      } catch {
+        showError("Could not reach the server.");
+      }
+    }
+
+    async function handleRegister() {
+      const username = document.getElementById("reg-username").value.trim();
+      const password = document.getElementById("reg-password").value;
+      if (!username || !password) { showError("Please fill in all fields."); return; }
+
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password }),
+        });
+        const data = await res.json();
+        if (!res.ok) { showError(data.detail || "Registration failed."); return; }
+
+        // Auto-switch to login tab after successful registration
+        showTab("login");
+        document.getElementById("login-username").value = username;
+      } catch {
+        showError("Could not reach the server.");
+      }
+    }
+
+    // Allow pressing Enter to submit
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter") return;
+      const loginVisible = document.getElementById("form-login").style.display !== "none";
+      if (loginVisible) handleLogin(); else handleRegister();
+    });
+  </script>
+</body>
+</html>
